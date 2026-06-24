@@ -1,0 +1,14 @@
+{
+	"action": "opened",
+	"number": 1,
+	"repository": {
+		"full_name": "you/diff-to-lesson"
+	},
+	"pull_request": {
+		"number": 1,
+		"head": {
+			"sha": "abc123def456"
+		},
+		"html_url": "https://github.com/you/diff-to-lesson/pull/1"
+	}
+}

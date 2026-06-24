@@ -1,0 +1,14 @@
+{
+	"name": "diff-to-lesson",
+	"version": "1.0.0",
+	"private": false,
+	"type": "module",
+	"description": "GitHub PR integration that turns unified diffs into validated interactive lesson JSON",
+	"scripts": {
+		"generate": "node automation/generate-pr-lesson.mjs"
+	},
+	"engines": {
+		"node": ">=20"
+	},
+	"license": "MIT"
+}

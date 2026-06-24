@@ -1,0 +1,72 @@
+name: PR Lesson Generation
+
+on:
+  pull_request:
+    branches:
+      - main
+    types: [opened, reopened, synchronize, ready_for_review]
+
+concurrency:
+  group: pr-lesson-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  generate-pr-lesson:
+    if: github.event.pull_request.draft == false && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Generate PR lesson
+        id: lesson
+        run: npm run generate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_LESSONS_DRY_RUN: 'true'
+          PR_LESSONS_SUPABASE_URL: ${{ secrets.PR_LESSONS_SUPABASE_URL }}
+          PR_LESSONS_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.PR_LESSONS_SUPABASE_SERVICE_ROLE_KEY }}
+          PR_LESSONS_PUBLIC_APP_URL: ${{ secrets.PR_LESSONS_PUBLIC_APP_URL }}
+          PR_LESSONS_LLM_API_KEY: ${{ secrets.PR_LESSONS_LLM_API_KEY }}
+          PR_LESSONS_LLM_MODEL: ${{ secrets.PR_LESSONS_LLM_MODEL }}
+      - name: Comment PR lesson URL
+        if: false
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const lessonUrl = '${{ steps.lesson.outputs.lesson_url }}';
+            const body = [
+              '## PR Review Lesson',
+              '',
+              `**Lesson URL:** ${lessonUrl}`,
+              '',
+              'Generated from the latest pull request diff.'
+            ].join('\n');
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number
+            });
+            const botComment = comments.find(c => c.user.type === 'Bot' && c.body.startsWith('## PR Review Lesson'));
+            if (botComment) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: botComment.id,
+                body
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body
+              });
+            }
